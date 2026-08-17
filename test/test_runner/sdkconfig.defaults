@@ -1,0 +1,2 @@
+set(IDF_TARGET esp32c6)
+CONFIG_IDF_TARGET="esp32c6"

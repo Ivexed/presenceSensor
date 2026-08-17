@@ -1,0 +1,7 @@
+.vscode/
+.clangd/
+.clangd
+
+#compilacion y tempoorales de CMAKE
+build/
+sdkconfig.old
