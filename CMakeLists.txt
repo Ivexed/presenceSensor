@@ -19,6 +19,7 @@ set(EXTRA_COMPONENT_DIRS
     "drivers/hal_led"
     "board"
     "middleware"
+    "main"
 )
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
