@@ -6,12 +6,14 @@
 
 ### Sistema embebido para monitoreo y gestión de ocupación de espacios
 
-Sensor de presencia STHS34PF80 utilizando el ESP32-C6. Un LED RGB direccionable (WS2812)
-indica el estado de ocupación confirmado por el antirrebote lógico: verde cuando el área
-está vacante, y una vez confirmada la ocupación, amarillo (presencia sin movimiento) o
-rojo (movimiento) según el estado en tiempo real del sensor.
+Sistema de detección de presencia basado en el sensor térmico STHS34PF80 y el microcontrolador ESP32-C6. Se utilizó un LED RGB WS2812 como interfaz visual para representar el estado de ocupación determinado por el mecanismo de persistencia temporal. El indicador permanece en verde cuando el área se encuentra vacante y, una vez confirmada la ocupación, cambia a amarillo cuando se detecta presencia sin movimiento o a rojo cuando se detecta actividad en tiempo real.
+
 
 [Video del sistema completo funcionando](https://drive.google.com/file/d/1Mx8pJFdcfHYLQ2Iuq4u1zc0PXYwtTldX/view?usp=sharing)
+
+## Diagrama general del sistema
+
+![Diagrama general del sistema: flujo desde el estímulo térmico, pasando por el sensor STHS34PF80, las capas de software del ESP32-C6 (Aplicación, Middleware, BSP, HAL Drivers), hasta el actuador LED RGB WS2812](docs/fotos/sistemageneral.png)
 
 ## Estructura del proyecto
 
