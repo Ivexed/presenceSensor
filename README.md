@@ -1,11 +1,17 @@
+![Especialización en Sistemas Embebidos — Facultad de Ingeniería UNER](docs/fotos/banner.png)
+
 # Arquitectura y Programación de Sistemas Embebidos 2026
 
-## presenceSensor
+## **Autor:** Ing. Sosa Capelli, Gabriel Ivan
+
+### Sistema embebido para monitoreo y gestión de ocupación de espacios
 
 Sensor de presencia STHS34PF80 utilizando el ESP32-C6. Un LED RGB direccionable (WS2812)
 indica el estado de ocupación confirmado por el antirrebote lógico: verde cuando el área
 está vacante, y una vez confirmada la ocupación, amarillo (presencia sin movimiento) o
 rojo (movimiento) según el estado en tiempo real del sensor.
+
+[Video del sistema completo funcionando](https://drive.google.com/file/d/1Mx8pJFdcfHYLQ2Iuq4u1zc0PXYwtTldX/view?usp=sharing)
 
 ## Estructura del proyecto
 
@@ -77,11 +83,22 @@ presenceSensor/
 ### Manejo de capas
 Flujo siemprse hacia abajo: app -> middleware/board -> HAL -> ESP-IDF.
 
-#### Nota
-Ajustá los pines en apps/main.c según tu placa (`SENSOR_INT_PIN`, pines I2C).
-`LED_PIN` en `main.c` ya no se usa: el LED RGB de la placa está en un pin fijo
-definido en `drivers/hal_led/inc/halLed.h` (`LED_PIN = 8`).
+## Documentación adicional
+
+- [Documento de idea del proyecto](docs/Idea_proyecto_SosaCapelli.pdf) — propuesta inicial que dio origen a este trabajo.
+- [Plan de pruebas](test/README.md) — casos de prueba por módulo, software de test usado (`test_runner/`, firmware ESP-IDF que automatiza los casos verificables por software) y los parámetros/tiempos con los que se probó cada uno (umbrales del sensor, tiempos de antirrebote, ODR, etc.), más la matriz de trazabilidad contra esta especificación.
+- [INFORME FINAL](docs/informe_Sistema%20embebido%20para%20monitoreo%20y%20gestión%20de%20ocupación%20de%20espacios.pdf) - informe final de todo lo desarrollado.
+- [Resultado de pruebas](test/test_results.md) — log real de una ejecución del firmware de `test_runner/` sobre la placa (9 OK / 0 FAIL).
+
+## Imagenes
+
+| | |
+| :---: | :---: |
+| ![Sensor STHS34PF80](docs/fotos/foto_sensor_ST.jpeg) | ![Sistema en reposo, LED verde](docs/fotos/sistema_verde.jpeg) |
+| *Sensor de presencia STHS34PF80 (breakout SparkFun/Qwiic) conectado al ESP32-C6* | *Sistema en reposo: área vacante, LED en verde* |
+| ![Sistema detectando movimiento, LED en rojo/amarillo](docs/fotos/Sistema_amarillo.jpeg) | ![Log de consola con las transiciones del LED](docs/fotos/log_info.jpeg) |
+| *Sistema con detección activa: LED alternando entre amarillo (presencia) y rojo (movimiento)* | *Log real por consola serie mostrando "Area ocupada (LED amarillo)" / "Movimiento detectado (LED rojo)" / "Area vacante (LED verde)"* |
 
 ---
 
-**Autor:** Sosa Capelli, Gabriel
+
