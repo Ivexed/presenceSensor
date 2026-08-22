@@ -8,6 +8,12 @@ sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 
 ## TC-BSENS-01 — Inicialización del sensor
 
+> La verificación por software de que `Sths34pf80Init`/`Sths34pf80AttachInterrupt`
+> retornan éxito y dejan `AVG_TRIM`/`CTRL3` con los valores de producción está
+> automatizada en [test_runner/](test_runner/) (ver `test_bsp_sensor_init` en
+> `test_runner/main/test_main.c`). Esta ficha sigue siendo la referencia para
+> el veredicto sobre repetibilidad en reinicios reales.
+
 | Campo | Detalle |
 | :--- | :--- |
 | Objetivo | Verificar que `Sths34pf80Init` inicializa correctamente el sensor: valida `WHO_AM_I`, reinicia por OTP (`CTRL2.BOOT`), configura el promediado (`AVG_TRIM`) y el ODR solicitado. |
@@ -20,6 +26,15 @@ sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 | Ejecutado por / Fecha | |
 
 ## TC-BSENS-02 — Configuración de umbrales (`SetThresholds`)
+
+> [test_runner/](test_runner/) (`test_bsp_sensor_thresholds`) automatiza que
+> `Sths34pf80SetThresholds(200, 100)` (valores por defecto de `main/main.c`)
+> devuelva éxito y que el sensor siga respondiendo `GetStatus` tras el
+> `reset_algo()`. **No** automatiza la relectura byte a byte de los umbrales
+> desde la página de funciones embebidas (requiere la secuencia exacta de
+> AN5867 para `PAGE_RW_FUNC_CFG_READ`/`FUNC_CFG_DATA`, no disponible en este
+> repo) — esa relectura, el segundo par de valores y la comparación del
+> comportamiento de detección (TC-BSENS-06) siguen siendo manuales.
 
 | Campo | Detalle |
 | :--- | :--- |

@@ -20,6 +20,10 @@
 #define REG_CTRL3           (0x22u)
 #define REG_STATUS          (0x23u)
 #define REG_FUNC_STATUS     (0x25u)
+#define REG_TPRESENCE_L     (0x3Au)  /* salida cruda (16-bit con signo), diagnostico */
+#define REG_TPRESENCE_H     (0x3Bu)
+#define REG_TMOTION_L       (0x3Cu)
+#define REG_TMOTION_H       (0x3Du)
 
 /* --- Acceso a página embebida --- */
 #define REG_FUNC_CFG_ADDR   (0x08u)
@@ -29,6 +33,7 @@
 /* --- Página embebida (direcciones internas) --- */
 #define EMB_PRESENCE_THS    (0x20u)  /* 0x20-0x21 */
 #define EMB_MOTION_THS      (0x22u)  /* 0x22-0x23 */
+#define EMB_ALGO_CONFIG     (0x28u)
 #define EMB_RESET_ALGO      (0x2Au)
 
 /* --- Bits CTRL2 (21h) --- */
@@ -39,6 +44,10 @@
 /* --- Bits PAGE_RW (11h) --- */
 #define PAGE_RW_FUNC_CFG_WRITE (1u << 6)
 #define PAGE_RW_FUNC_CFG_READ  (1u << 5)
+
+/* --- Bits ALGO_CONFIG (28h, pagina embebida) --- */
+#define ALGO_CONFIG_SEL_ABS    (1u << 1)  /* comparacion en valor absoluto (AN5867) */
+#define ALGO_CONFIG_COMP_TYPE  (1u << 2)  /* compensacion de temperatura ambiente (solo con CTRL0 gain mode default) */
 
 /* --- Bits FUNC_STATUS (25h) --- */
 #define FUNC_STATUS_PRES_FLAG       (1u << 2)

@@ -4,6 +4,12 @@ Verifican la API declarada en `board/inc/led.h`: `LedInit/LedOn/LedOff`,
 sobre el LED direccionable (WS2812) real de la placa, manejado internamente
 a través de `hal_led`.
 
+> Los códigos de retorno de `LedInit/LedOn/LedOff` (TC-BLED-01/02/03) y el
+> `LED_ERROR` al usarlas antes de `LedInit` (TC-BLED-04) están automatizados
+> en [test_runner/](test_runner/) (`test_bsp_led_before_init` y
+> `test_bsp_led_lifecycle` en `test_runner/main/test_main.c`). La
+> verificación visual del color y del apagado completo sigue siendo manual.
+
 ---
 
 ## TC-BLED-01 — Inicialización del LED

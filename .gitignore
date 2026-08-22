@@ -5,3 +5,4 @@
 #compilacion y tempoorales de CMAKE
 build/
 sdkconfig.old
+test/test_runner/sdkconfig

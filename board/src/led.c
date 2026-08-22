@@ -9,6 +9,14 @@
 #define LED_PRESENCE_GREEN  (255u)
 #define LED_PRESENCE_BLUE   (0u)
 
+#define LED_YELLOW_RED       (255u)
+#define LED_YELLOW_GREEN     (255u)
+#define LED_YELLOW_BLUE      (0u)
+
+#define LED_MOTION_RED       (255u)
+#define LED_MOTION_GREEN     (0u)
+#define LED_MOTION_BLUE      (0u)
+
 /*==================[internal data declaration]==============================*/
 static bool led_ready = false;
 
@@ -47,6 +55,24 @@ int8_t LedOff(void)
         return LED_ERROR;
     }
     ledOff();
+    return LED_OK;
+}
+
+int8_t LedPresence(void)
+{
+    if (!led_ready) {
+        return LED_ERROR;
+    }
+    ledOn(LED_YELLOW_RED, LED_YELLOW_GREEN, LED_YELLOW_BLUE);
+    return LED_OK;
+}
+
+int8_t LedMotion(void)
+{
+    if (!led_ready) {
+        return LED_ERROR;
+    }
+    ledOn(LED_MOTION_RED, LED_MOTION_GREEN, LED_MOTION_BLUE);
     return LED_OK;
 }
 

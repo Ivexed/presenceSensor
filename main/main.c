@@ -4,9 +4,12 @@
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/semphr.h"
 #include "esp_log.h"
 
+#include "hal_gptimer.h"
 #include "sths34pf80.h"
+#include "occupancy_manager.h"
 #include "led.h"
 
 /*==================[macros and definitions]=================================*/
@@ -15,27 +18,115 @@
 #define I2C_SCL_PIN       (4)
 #define I2C_CLK_HZ        (400000)
 
-#define SENSOR_INT_PIN    (6)
-#define LED_PIN           (8)
+#define SENSOR_INT_PIN    (6)    /* pin conectado a INT del sensor */
 
-/* IMPORTANTE: Aumentar estos valores si el sensor siempre lee presencia */
-#define PRESENCE_THS      (1500)  /* Umbral de presencia (aumentado) */
-#define MOTION_THS        (800)   /* Umbral de movimiento (aumentado) */
+#define LED_PIN           (8)   /* pin conectado al LED indicador de presencia */
 
-#define POLL_INTERVAL_MS  (500)   /* Leer cada 500 ms */
-#define INIT_WAIT_MS      (2000)  /* Esperar a que el sensor se estabilice */
+#define PRESENCE_THS      (200)  /* default datasheet (00C8h) */
+#define MOTION_THS        (100)  /* default datasheet (0064h) */
+#define POLL_FALLBACK_MS  (200)  /* si la INT no llega, se sondea igual */
+#define SENSOR_TASK_STACK (4096)
+#define SENSOR_TASK_PRIO  (5)
+
+/*==================[typedef]==================================================*/
+typedef enum {
+    LED_INDICATOR_VACANT = 0, /**< Verde: sin presencia ni movimiento. */
+    LED_INDICATOR_PRESENCE,   /**< Amarillo: presencia sin movimiento. */
+    LED_INDICATOR_MOTION      /**< Rojo: movimiento. */
+} led_indicator_t;
 
 /*==================[internal data declaration]==============================*/
-static const char *TAG = "sensor_test";
+static const char *TAG = "app";
+
+/*==================[internal functions declaration]=========================*/
+static void sensor_isr(void *arg);
+static void sensor_task(void *arg);
+static uint32_t now_ms(void);
+
+/*==================[internal data definition]===============================*/
+static SemaphoreHandle_t int_sem = NULL;
+
+/*==================[external data definition]===============================*/
 
 /*==================[internal functions definition]==========================*/
 
+/** \brief ISR del pin INT: solo libera el semáforo. */
+static void IRAM_ATTR sensor_isr(void *arg)
+{
+    (void)arg;
+    BaseType_t hp_task_woken = pdFALSE;
+    xSemaphoreGiveFromISR(int_sem, &hp_task_woken);
+    if (hp_task_woken == pdTRUE) {
+        portYIELD_FROM_ISR();
+    }
+}
+
+static uint32_t now_ms(void)
+{
+    return HalGpTimerGetMs();
+}
+
+/** \brief Main task:espera INT o cae a polling y actualiza ocupacion. */
+static void sensor_task(void *arg)
+{
+    (void)arg;
+    led_indicator_t prev_led = LED_INDICATOR_VACANT;
+
+    for (;;) {
+        /* Espera la interrupcion si se pasa el timeout hace polling igual
+         * Esto implementa "INT con fallback a polling" */
+        (void)xSemaphoreTake(int_sem, pdMS_TO_TICKS(POLL_FALLBACK_MS));
+
+        uint8_t pres = 0, mot = 0;
+        if (Sths34pf80GetStatus(&pres, &mot) != STHS_OK) {
+            ESP_LOGW(TAG, "lectura de estado fallida");
+            continue;
+        }
+
+        /* LED indicador: muestra lo que detecta el
+         * sensor. Rojo = movimiento, amarillo = presencia sin movimiento,
+         * verde = area vacante (nada detectado) */
+        led_indicator_t led_state = mot ? LED_INDICATOR_MOTION
+                                    : pres ? LED_INDICATOR_PRESENCE
+                                    : LED_INDICATOR_VACANT;
+        if (led_state != prev_led) {
+            switch (led_state) {
+                case LED_INDICATOR_MOTION:
+                    LedMotion();
+                    ESP_LOGI(TAG, "Movimiento detectado (LED rojo)");
+                    break;
+                case LED_INDICATOR_PRESENCE:
+                    LedPresence();
+                    ESP_LOGI(TAG, "Area ocupada (LED amarillo)");
+                    break;
+                default:
+                    LedOn();
+                    ESP_LOGI(TAG, "Area vacante (LED verde)");
+                    break;
+            }
+            prev_led = led_state;
+        }
+
+        /* Antirrebote logico de ocupacion, disponible para otros usos
+         * futuros via OccupancyGetState() (no se loguea aca). */
+        (void)OccupancyUpdate(pres, mot, now_ms());
+    }
+}
+
+/*==================[external functions definition]==========================*/
+
 void app_main(void)
 {
-    ESP_LOGI(TAG, "=== Test Sensor STHS34PF80 con LED ===");
-    ESP_LOGI(TAG, "Inicializando sensor...");
+    ESP_LOGI(TAG, "Iniciando STHS34PF80");
 
-    /* Configuración del sensor */
+    int_sem = xSemaphoreCreateBinary();
+    if (int_sem == NULL) {
+        ESP_LOGE(TAG, "no se pudo crear el semáforo");
+        return;
+    }
+
+    /* La Aplicacioon solo conoce la configuración deseada el BSP (board) se encarga
+     * de inicializar el bus I2C y el sensor  */
     sths_config_t sensor_cfg = {
         .i2c_num   = I2C_PORT_NUM,
         .sda_pin   = I2C_SDA_PIN,
@@ -46,91 +137,35 @@ void app_main(void)
         .odr       = STHS_ODR_15Hz,
     };
 
-    /* Inicializar sensor */
     if (Sths34pf80Init(&sensor_cfg) != STHS_OK) {
-        ESP_LOGE(TAG, "FALLO: No se pudo inicializar el sensor");
+        ESP_LOGE(TAG, "fallo init sensor");
         return;
     }
-    ESP_LOGI(TAG, "OK: Sensor inicializado");
 
-    /* Esperar a que el sensor se estabilice */
-    ESP_LOGI(TAG, "Esperando estabilización del sensor (%u ms)...", INIT_WAIT_MS);
-    vTaskDelay(pdMS_TO_TICKS(INIT_WAIT_MS));
-
-    /* Configurar umbrales */
     if (Sths34pf80SetThresholds(PRESENCE_THS, MOTION_THS) != STHS_OK) {
-        ESP_LOGE(TAG, "FALLO: No se pudieron configurar umbrales");
+        ESP_LOGE(TAG, "fallo set thresholds");
         return;
     }
-    ESP_LOGI(TAG, "OK: Umbrales configurados");
-    ESP_LOGI(TAG, "  Presencia: %u (aumentar si siempre lee 1)", PRESENCE_THS);
-    ESP_LOGI(TAG, "  Movimiento: %u", MOTION_THS);
 
-    /* Inicializar LED */
+    OccupancyInit(OCCUPANCY_DEFAULT_ENTER_MS, OCCUPANCY_DEFAULT_EXIT_MS);
+
+    /* LED indicador de presencia el BSP configura el pin*/
     if (LedInit(LED_PIN) != LED_OK) {
-        ESP_LOGW(TAG, "ADVERTENCIA: LED no disponible");
+        ESP_LOGW(TAG, "fallo init LED indicador");
     } else {
-        ESP_LOGI(TAG, "OK: LED inicializado");
-        LedOff();  /* Apagar LED inicialmente */
+        /* Arranca en verde "estado inicial"  asume sensor_task (prev_led = LED_INDICATOR_VACANT). */
+        LedOn();
     }
 
-    /* Esperar nuevamente para que se estabilice después de configurar umbrales */
-    ESP_LOGI(TAG, "Estabilizando después de configuración...");
-    vTaskDelay(pdMS_TO_TICKS(1000));
-
-    /* Variables de estado */
-    uint8_t pres = 0, mot = 0;
-    uint8_t pres_prev = 0, mot_prev = 0;
-    uint32_t read_count = 0;
-
-    ESP_LOGI(TAG, "=== Iniciando lectura de sensor ===");
-    ESP_LOGI(TAG, "Acerca/aleja tu mano del sensor para ver cambios");
-    ESP_LOGI(TAG, "LED encendido = PRESENCIA DETECTADA");
-    ESP_LOGI(TAG, "LED apagado  = SIN PRESENCIA\n");
-
-    for (;;) {
-        /* Leer estado del sensor */
-        if (Sths34pf80GetStatus(&pres, &mot) != STHS_OK) {
-            ESP_LOGW(TAG, "ERROR: Fallo leyendo sensor");
-            vTaskDelay(pdMS_TO_TICKS(POLL_INTERVAL_MS));
-            continue;
-        }
-
-        read_count++;
-
-        /* Log de valores raw cada lectura */
-        ESP_LOGI(TAG, "[%u] Presencia:%u | Movimiento:%u",
-                 read_count, pres, mot);
-
-        /* Detectar cambios de presencia */
-        if (pres != pres_prev) {
-            if (pres) {
-                ESP_LOGI(TAG, "╔════════════════════════════════════════╗");
-                ESP_LOGI(TAG, "║ ✓ PRESENCIA DETECTADA - LED ENCENDIDO  ║");
-                ESP_LOGI(TAG, "╚════════════════════════════════════════╝");
-                LedOn();
-            } else {
-                ESP_LOGI(TAG, "╔════════════════════════════════════════╗");
-                ESP_LOGI(TAG, "║ ✗ SIN PRESENCIA - LED APAGADO          ║");
-                ESP_LOGI(TAG, "╚════════════════════════════════════════╝");
-                LedOff();
-            }
-            pres_prev = pres;
-        }
-
-        /* Detectar cambios de movimiento */
-        if (mot != mot_prev) {
-            if (mot) {
-                ESP_LOGI(TAG, "    >>> MOVIMIENTO DETECTADO <<<");
-            } else {
-                ESP_LOGI(TAG, "    --- Movimiento parado ---");
-            }
-            mot_prev = mot;
-        }
-
-        /* Esperar antes de la siguiente lectura */
-        vTaskDelay(pdMS_TO_TICKS(POLL_INTERVAL_MS));
+    /* Engancha la ISR al pin INT via el BSP. */
+    if (Sths34pf80AttachInterrupt(sensor_isr, NULL) != STHS_OK) {
+        ESP_LOGW(TAG, "INT no disponible, se opera por polling");
     }
+
+    xTaskCreate(sensor_task, "sensor_task", SENSOR_TASK_STACK, NULL,
+                SENSOR_TASK_PRIO, NULL);
+
+    ESP_LOGI(TAG, "Sistema en marcha");
 }
 
 /*==================[end of file]============================================*/

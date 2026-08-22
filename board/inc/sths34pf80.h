@@ -3,9 +3,9 @@
 
 /** \brief Driver de placa (BSP) para el sensor IR de presencia STHS34PF80.
  *
- * Gestiona los registros internos del sensor y abstrae las secuencias del
- * datasheet (DS13916 Rev 2): identificación, configuración de ODR y promediado,
- * escritura de umbrales/histéresis en la página de funciones embebidas,
+ * Gestiona los registros internos del sensor. Tiene las secuencias del
+ * datasheet: identificación, configuración de ODR y promediado,
+ * escritura de umbrales/histeresis en la pagina de funciones embebidas,
  * reset de algoritmo y lectura de flags de presencia/movimiento.
  *
  * Inicializa internamente el bus I2C y el pin INT a través de la capa HAL, de
@@ -13,7 +13,7 @@
  *
  * @note Dirección I2C del sensor: SAD = 1011010b = 0x5A (datasheet sección 5.1).
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel Ivan
  *
  * @section changelog
  *
@@ -49,8 +49,8 @@ typedef enum {
 
 /** \brief Configuración de hardware del sensor.
  *
- * Agrupa los parámetros de bajo nivel que el BSP delega en la HAL, evitando
- * que la capa de Aplicación los maneje directamente.
+ * Agrupa los paraametros de bajo nivel que el bsp delega en la hal, evitando
+ * que la capa de app los maneje directamente.
  */
 typedef struct {
     uint8_t  i2c_num;   /**< Número de puerto I2C del microcontrolador */
@@ -121,6 +121,29 @@ int8_t Sths34pf80GetStatus(uint8_t *presence_flag, uint8_t *motion_flag);
  * @return STHS_OK en éxito, STHS_ERROR en fallo.
  */
 int8_t Sths34pf80DataReady(uint8_t *data_ready);
+
+/**
+ * @brief [Diagnostico] Lee TPRESENCE/TMOTION crudos (16-bit con signo, antes
+ * de compararlos contra los umbrales). Sirve para verificar si el algoritmo
+ * de movimiento efectivamente calcula una senial cuando hay estimulo, mas
+ * alla de si MOT_FLAG llega a dispararse.
+ *
+ * @param tpresence       Salida: valor crudo de TPRESENCE (3Ah/3Bh).
+ * @param tmotion         Salida: valor crudo de TMOTION (3Ch/3Dh).
+ * @param func_status_raw Salida: byte crudo de FUNC_STATUS (25h), sin parsear.
+ * @param ctrl0_raw       Salida: byte crudo de CTRL0 (17h), sin parsear.
+ * @return STHS_OK en éxito, STHS_ERROR en fallo.
+ */
+int8_t Sths34pf80GetRawSignals(int16_t *tpresence, int16_t *tmotion, uint8_t *func_status_raw, uint8_t *ctrl0_raw);
+
+/**
+ * @brief [Diagnostico] Relee PRESENCE_THS/MOTION_THS/ALGO_CONFIG desde la
+ * pagina de funciones embebidas para confirmar que lo que escribio
+ * Sths34pf80SetThresholds/Init realmente quedo guardado en el sensor.
+ *
+ * @return STHS_OK en éxito, STHS_ERROR en fallo.
+ */
+int8_t Sths34pf80DebugReadEmbedded(uint16_t *presence_ths, uint16_t *motion_ths, uint8_t *algo_config);
 
 #endif /* #ifndef STHS34PF80_H */
 

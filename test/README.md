@@ -61,9 +61,10 @@ esta estructura:
 
 `test_runner/` es un proyecto ESP-IDF independiente (no forma parte de la
 aplicación `presenceSensor`) que reutiliza los componentes reales
-`drivers/hal_i2c` y `drivers/hal_gpio` para automatizar sobre hardware real
-los casos que no requieren juicio humano (a diferencia de, por ejemplo,
-"¿el LED se ve verde?" o "¿el sensor detectó a la persona?").
+`drivers/hal_i2c`, `drivers/hal_gpio` y la capa BSP (`board/sths34pf80`,
+`board/led`) para automatizar sobre hardware real los casos que no
+requieren juicio humano (a diferencia de, por ejemplo, "¿el LED se ve
+verde?" o "¿el sensor detectó a la persona?").
 
 Al flashear y abrir el monitor serie, `test_main.c` corre en `app_main`:
 
@@ -81,6 +82,21 @@ Al flashear y abrir el monitor serie, `test_main.c` corre en `app_main`:
    estuvieran ocupados), escribe una secuencia de niveles con
    `HalGpioWrite` y los relee con `HalGpioRead`, verificando que la salida y
    la entrada digital de la HAL funcionan correctamente.
+5. **TC-BSENS-01** — llama a `Sths34pf80Init`/`Sths34pf80AttachInterrupt`
+   (las mismas funciones que usa `main/main.c`, con la misma configuración) y
+   relee por I2C los registros `AVG_TRIM`/`CTRL3` para confirmar que quedaron
+   con los valores de producción que la BSP debería haber escrito.
+6. **TC-BSENS-02 (parcial)** — llama a `Sths34pf80SetThresholds(200, 100)` y
+   verifica que devuelve éxito y que el sensor sigue respondiendo `GetStatus`
+   tras el `reset_algo()` que exige el datasheet. **No** relee los umbrales
+   byte a byte desde la página de funciones embebidas: ese procedimiento
+   (`PAGE_RW_FUNC_CFG_READ` sobre `FUNC_CFG_DATA`) requiere la secuencia
+   exacta de AN5867, que no está disponible en este repositorio, y queda
+   como verificación manual (ver `casos_bsp_sensor.md`).
+7. **TC-BLED-01/02/03/04** — llama a `LedOn`/`LedOff` *antes* de `LedInit`
+   (deben fallar con `LED_ERROR`) y luego el ciclo `LedInit → LedOn → LedOff`
+   (deben devolver `LED_OK`). Solo verifica los códigos de retorno: el color
+   real del LED se sigue verificando a simple vista (`casos_bsp_led.md`).
 
 Al final imprime un resumen `=== Resumen: N OK / M FAIL ===`.
 
@@ -107,7 +123,7 @@ en los archivos `casos_*.md`.
 
 | Archivo | Módulo | Casos |
 | :--- | :--- | :--- |
-| [test_runner/](test_runner/) | `drivers/hal_i2c`, `drivers/hal_gpio` | Firmware automatizado: TC-HI2C-02, TC-HI2C-03, TC-HGPIO-04, TC-HGPIO-05, TC-HGPIO-06 |
+| [test_runner/](test_runner/) | `drivers/hal_i2c`, `drivers/hal_gpio`, `board/sths34pf80`, `board/led` | Firmware automatizado: TC-HI2C-02, TC-HI2C-03, TC-HGPIO-04, TC-HGPIO-05, TC-HGPIO-06, TC-BSENS-01, TC-BSENS-02, TC-BLED-01, TC-BLED-02, TC-BLED-03, TC-BLED-04 |
 | [casos_hal_gpio.md](casos_hal_gpio.md) | `drivers/hal_gpio` | TC-HGPIO-01 a 07 |
 | [casos_hal_i2c.md](casos_hal_i2c.md) | `drivers/hal_i2c` | TC-HI2C-01 a 04 |
 | [casos_bsp_sensor.md](casos_bsp_sensor.md) | `board/sths34pf80` | TC-BSENS-01 a 06 |
@@ -135,3 +151,4 @@ en los archivos `casos_*.md`.
 | :---: | :--- |
 | 28/07/2026 | Creación del plan de pruebas |
 | 30/07/2026 | Se agrega `test_runner/`: firmware que automatiza los casos de `hal_i2c` y parte de `hal_gpio` verificables por software |
+| 20/08/2026 | `test_runner/` extiende la automatización a la capa BSP (`board/sths34pf80`, `board/led`): TC-BSENS-01, TC-BSENS-02, TC-BLED-01 a 04 |
