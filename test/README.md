@@ -21,7 +21,7 @@ Se cubre el comportamiento completo descripto en la especificación del proyecto
   (LED RGB direccionable, cubierto indirectamente a través de `board/led`).
 - Capa BSP (`board/`): driver del sensor `sths34pf80` y del LED indicador `led`.
 - Middleware: `occupancy_manager` (antirrebote lógico de presencia).
-- Aplicación (`main/main.c`): integración end-to-end (arranque, tarea del
+- Aplicación (`apps/main.c`): integración end-to-end (arranque, tarea del
   sensor, encendido/apagado del LED según ocupación).
 
 ## Entorno y equipamiento necesario
@@ -84,7 +84,7 @@ Al flashear y abrir el monitor serie, `test_main.c` corre en `app_main`:
    `HalGpioWrite` y los relee con `HalGpioRead`, verificando que la salida y
    la entrada digital de la HAL funcionan correctamente.
 5. **TC-BSENS-01** — llama a `Sths34pf80Init`/`Sths34pf80AttachInterrupt`
-   (las mismas funciones que usa `main/main.c`, con la misma configuración) y
+   (las mismas funciones que usa `apps/main.c`, con la misma configuración) y
    relee por I2C los registros `AVG_TRIM`/`CTRL3` para confirmar que quedaron
    con los valores de producción que la BSP debería haber escrito.
 6. **TC-BSENS-02 (parcial)** — llama a `Sths34pf80SetThresholds(200, 100)` y
@@ -131,7 +131,7 @@ en los archivos `casos_*.md`.
 | [casos_bsp_sensor.md](casos_bsp_sensor.md) | `board/sths34pf80` | TC-BSENS-01 a 07 |
 | [casos_bsp_led.md](casos_bsp_led.md) | `board/led` | TC-BLED-01 a 06 |
 | [casos_middleware_occupancy.md](casos_middleware_occupancy.md) | `middleware/occupancy_manager` | TC-MOCC-01 a 06 |
-| [casos_sistema.md](casos_sistema.md) | `main` (end-to-end) | TC-SYS-01 a 08 |
+| [casos_sistema.md](casos_sistema.md) | `apps` (end-to-end) | TC-SYS-01 a 08 |
 
 ## Matriz de trazabilidad
 
@@ -155,4 +155,5 @@ en los archivos `casos_*.md`.
 | 28/07/2026 | Creación del plan de pruebas |
 | 30/07/2026 | Se agrega `test_runner/`: firmware que automatiza los casos de `hal_i2c` y parte de `hal_gpio` verificables por software |
 | 20/08/2026 | `test_runner/` extiende la automatización a la capa BSP (`board/sths34pf80`, `board/led`): TC-BSENS-01, TC-BSENS-02, TC-BLED-01 a 04 |
-| 22/08/2026 | Se sincroniza el plan con el estado actual del firmware: se agregan `casos_hal_gptimer.md` y los casos TC-BLED-05/06 (`LedPresence`/`LedMotion`) y TC-BSENS-07 (diagnóstico `GetRawSignals`/`DebugReadEmbedded`); se corrige `sensor_task` (`main/main.c`) para que el LED vuelva a seguir el estado antirrebote de `occupancy_manager` (verde=vacante confirmado, amarillo/rojo=ocupado, distinguiendo movimiento en tiempo real) en vez del estado crudo del sensor sin filtrar, y se ajustan TC-SYS-01 a 05, TC-MOCC-01 a 06 y TC-BSENS-04 en consecuencia |
+| 22/08/2026 | Se sincroniza el plan con el estado actual del firmware: se agregan `casos_hal_gptimer.md` y los casos TC-BLED-05/06 (`LedPresence`/`LedMotion`) y TC-BSENS-07 (diagnóstico `GetRawSignals`/`DebugReadEmbedded`); se corrige `sensor_task` (`apps/main.c`) para que el LED vuelva a seguir el estado antirrebote de `occupancy_manager` (verde=vacante confirmado, amarillo/rojo=ocupado, distinguiendo movimiento en tiempo real) en vez del estado crudo del sensor sin filtrar, y se ajustan TC-SYS-01 a 05, TC-MOCC-01 a 06 y TC-BSENS-04 en consecuencia |
+| 22/08/2026 | Se renombra el componente de aplicación `main/` a `apps/` (`git mv`, ajuste de `EXTRA_COMPONENT_DIRS` en el `CMakeLists.txt` raíz) para alinear la estructura con la capa "Apps" del diagrama de arquitectura; se actualizan las referencias a `main/main.c` → `apps/main.c` en toda la documentación de pruebas |

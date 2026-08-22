@@ -8,7 +8,7 @@ con interrupción del pin INT del sensor (GPIO6); la salida digital
 (`HalGpioCfgOutput`/`HalGpioWrite`) ya no la usa el LED (migró a `hal_led`),
 por lo que se prueba de forma aislada con un pin de prueba libre de la placa.
 
-Requiere un pequeño firmware de prueba (o una rama temporal de `main.c`) que
+Requiere un pequeño firmware de prueba (o una rama temporal de `apps/main.c`) que
 llame directamente a las funciones de `hal_gpio` sobre un pin de prueba
 (`TEST_PIN`, cualquier GPIO libre de la ESP32-C6-DevKitC-1) y loguee por UART
 los valores de retorno y los eventos de interrupción.

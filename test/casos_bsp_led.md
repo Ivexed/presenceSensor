@@ -4,7 +4,7 @@ Verifican la API declarada en `board/inc/led.h`:
 `LedInit/LedOn/LedOff/LedPresence/LedMotion`, sobre el LED direccionable
 (WS2812) real de la placa, manejado internamente a través de `hal_led`.
 
-> En el flujo normal de `main.c` (`sensor_task`), el LED alterna entre
+> En el flujo normal de `apps/main.c` (`sensor_task`), el LED alterna entre
 > `LedOn()` (verde, área vacante confirmada) y, una vez confirmada la
 > ocupación por el antirrebote de `occupancy_manager`, `LedPresence()`
 > (amarillo, presencia sin movimiento) o `LedMotion()` (rojo, movimiento,
@@ -52,7 +52,7 @@ Verifican la API declarada en `board/inc/led.h`:
 | :--- | :--- |
 | Objetivo | Verificar que `LedOff()` apaga completamente el LED, sin brillo residual. |
 | Precondiciones | LED encendido (TC-BLED-02). |
-| Procedimiento | 1. Llamar `LedOff()` directamente desde un firmware de prueba (`main.c` no la invoca en su flujo normal, ver nota arriba; `test_runner/` sí la ejercita en `test_bsp_led_before_init`, pero antes de `LedInit`).<br>2. Observar el LED en un ambiente con poca luz para detectar brillo residual. |
+| Procedimiento | 1. Llamar `LedOff()` directamente desde un firmware de prueba (`apps/main.c` no la invoca en su flujo normal, ver nota arriba; `test_runner/` sí la ejercita en `test_bsp_led_before_init`, pero antes de `LedInit`).<br>2. Observar el LED en un ambiente con poca luz para detectar brillo residual. |
 | Resultado esperado | El LED queda completamente apagado. `LedOff()` retorna éxito. |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
@@ -103,4 +103,4 @@ Verifican la API declarada en `board/inc/led.h`:
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
-| 22/08/2026 | Se corrige TC-BLED-03 (`LedOff` ya no se invoca en el flujo normal de `main.c`); se agregan TC-BLED-05/06 (`LedPresence`/`LedMotion`, usadas por `sensor_task` para el indicador tricolor) |
+| 22/08/2026 | Se corrige TC-BLED-03 (`LedOff` ya no se invoca en el flujo normal de `apps/main.c`); se agregan TC-BLED-05/06 (`LedPresence`/`LedMotion`, usadas por `sensor_task` para el indicador tricolor) |

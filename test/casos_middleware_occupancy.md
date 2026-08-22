@@ -2,10 +2,10 @@
 
 Verifican la lógica de antirrebote declarada en
 `middleware/inc/occupancy_manager.h`: `OccupancyInit/OccupancyUpdate/OccupancyGetState`,
-con los tiempos por defecto usados en `main.c`
+con los tiempos por defecto usados en `apps/main.c`
 (`OCCUPANCY_DEFAULT_ENTER_MS = 1000`, `OCCUPANCY_DEFAULT_EXIT_MS = 5000`).
 
-`sensor_task` (`main/main.c`) llama a `OccupancyUpdate()` en cada ciclo y usa
+`sensor_task` (`apps/main.c`) llama a `OccupancyUpdate()` en cada ciclo y usa
 directamente su resultado para decidir el color del LED: verde mientras el
 resultado es `AREA_VACANT`, y amarillo/rojo una vez que pasa a
 `AREA_OCCUPIED` (el amarillo/rojo en sí se elige en tiempo real según
@@ -88,7 +88,7 @@ log serie — sin necesidad de instrumentación adicional.
 | Campo | Detalle |
 | :--- | :--- |
 | Objetivo | Verificar que si `OccupancyUpdate` se invoca antes de `OccupancyInit`, el módulo se autoinicializa con los tiempos de persistencia por defecto en lugar de fallar o usar valores indeterminados. |
-| Precondiciones | Requiere un firmware de prueba aislado (fuera del flujo normal de `main.c`, que siempre inicializa antes de usar) que llame `OccupancyUpdate` directamente al arrancar, sin llamar antes a `OccupancyInit`. |
+| Precondiciones | Requiere un firmware de prueba aislado (fuera del flujo normal de `apps/main.c`, que siempre inicializa antes de usar) que llame `OccupancyUpdate` directamente al arrancar, sin llamar antes a `OccupancyInit`. |
 | Procedimiento | 1. Flashear el firmware de prueba.<br>2. Generar una detección sostenida de presencia y medir el tiempo hasta la confirmación de `AREA_OCCUPIED` (por ejemplo, logueando el resultado de `OccupancyUpdate()`/`OccupancyGetState()` en cada ciclo). |
 | Resultado esperado | El tiempo de confirmación coincide con los valores por defecto documentados (`OCCUPANCY_DEFAULT_ENTER_MS = 1000`), demostrando que la autoinicialización tomó esos valores. |
 | Resultado obtenido | |
@@ -101,4 +101,5 @@ log serie — sin necesidad de instrumentación adicional.
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
-| 22/08/2026 | Se corrige un defecto en `sensor_task` (`main/main.c`) que dejaba el LED coloreando según el sensor crudo sin pasar por este antirrebote; restaurada la metodología original (verificación vía LED/log del sistema real, sin instrumentación adicional) |
+| 22/08/2026 | Se corrige un defecto en `sensor_task` (`apps/main.c`) que dejaba el LED coloreando según el sensor crudo sin pasar por este antirrebote; restaurada la metodología original (verificación vía LED/log del sistema real, sin instrumentación adicional) |
+| 22/08/2026 | Se renombra `main/` a `apps/`; se actualizan las referencias a `apps/main.c` |

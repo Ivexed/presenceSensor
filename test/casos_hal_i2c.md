@@ -10,7 +10,7 @@ conectado al bus (dirección `0x5A`, SDA = GPIO5, SCL = GPIO4, 400 kHz).
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar que `HalI2cInit` deja el bus operativo a la frecuencia declarada por `main.c` (`I2C_CLK_HZ = 400000`). |
+| Objetivo | Verificar que `HalI2cInit` deja el bus operativo a la frecuencia declarada por `apps/main.c` (`I2C_CLK_HZ = 400000`). |
 | Precondiciones | Sensor conectado y alimentado. Osciloscopio o analizador lógico con puntas en SDA/SCL. |
 | Procedimiento | 1. Flashear el firmware `presenceSensor` normal y reiniciar la placa.<br>2. Capturar con el analizador lógico un par de transacciones I2C sobre SDA/SCL durante el arranque (`Sths34pf80Init`).<br>3. Medir el período de los pulsos de reloj en SCL. |
 | Resultado esperado | `HalI2cInit` retorna éxito. La frecuencia de SCL medida es ~400 kHz (± tolerancia del bus). |

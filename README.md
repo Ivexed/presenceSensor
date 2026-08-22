@@ -13,7 +13,7 @@ rojo (movimiento) según el estado en tiempo real del sensor.
 presenceSensor/
 ├── CMakeLists.txt        <- raíz del proyecto
 ├── sdkconfig.defaults
-├── main/                 componente 'main'
+├── apps/                 componente 'apps' (capa de Aplicación)
 │   ├── CMakeLists.txt
 │   └── main.c
 ├── board/                componente 'board' (driver del sensor + LED indicador)
@@ -33,7 +33,7 @@ presenceSensor/
 
 ## Módulos
 
-### main (Aplicación)
+### apps (Aplicación)
 
 - `app_main()`: inicializa sensor, umbrales, gestor de ocupación, LED e
   interrupción; crea `sensor_task`.
@@ -60,7 +60,7 @@ presenceSensor/
   antirrebote lógico que confirma presencia o no recién después de que
   la condición cruda persiste un tiempo mínimo, filtrando falsos disparos.
   `sensor_task` usa su resultado directamente para decidir si el LED muestra
-  verde (vacante) o pasa a amarillo/rojo (ocupado) — ver nota en `main` arriba.
+  verde (vacante) o pasa a amarillo/rojo (ocupado) — ver nota en `apps` arriba.
 
 ### drivers (HAL)
 
@@ -78,7 +78,7 @@ presenceSensor/
 Flujo siemprse hacia abajo: app -> middleware/board -> HAL -> ESP-IDF.
 
 #### Nota
-Ajustá los pines en main/main.c según tu placa (`SENSOR_INT_PIN`, pines I2C).
+Ajustá los pines en apps/main.c según tu placa (`SENSOR_INT_PIN`, pines I2C).
 `LED_PIN` en `main.c` ya no se usa: el LED RGB de la placa está en un pin fijo
 definido en `drivers/hal_led/inc/halLed.h` (`LED_PIN = 8`).
 

@@ -1,7 +1,7 @@
 # Casos de prueba — `drivers/hal_gptimer`
 
 Verifican la API declarada en `drivers/hal_gptimer/inc/hal_gptimer.h`:
-`HalGpTimerInit/GetMs/DelayMs`, usada por `main.c` (marca de tiempo para el
+`HalGpTimerInit/GetMs/DelayMs`, usada por `apps/main.c` (marca de tiempo para el
 antirrebote de `occupancy_manager`) y por `board/sths34pf80.c` (retardos de
 inicialización: reboot OTP y escritura de la página de funciones embebidas).
 

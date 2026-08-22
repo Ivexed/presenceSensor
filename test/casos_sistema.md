@@ -13,7 +13,7 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 | Objetivo | Verificar que `app_main` inicializa sensor, umbrales, gestor de ocupación, LED e interrupción sin errores, y que el sistema queda en verde (`LED_INDICATOR_VACANT`) si no hay presencia. |
 | Precondiciones | Área frente al sensor vacía. Firmware `presenceSensor` flasheado. |
 | Procedimiento | 1. Encender/reiniciar la placa con el área vacía y el monitor serie abierto.<br>2. Revisar el log completo de arranque.<br>3. Repetir 3 veces. |
-| Resultado esperado | No aparecen errores de I2C, `WHO_AM_I` inválido, ni fallas de configuración de umbrales/interrupción en el log. El LED enciende en verde (estado inicial fijado por `app_main` antes de crear `sensor_task`, ver `LedOn()` en `main.c`) y permanece en verde mientras el área siga vacía. El sistema entra al loop de `sensor_task` normalmente en las 3 repeticiones. |
+| Resultado esperado | No aparecen errores de I2C, `WHO_AM_I` inválido, ni fallas de configuración de umbrales/interrupción en el log. El LED enciende en verde (estado inicial fijado por `app_main` antes de crear `sensor_task`, ver `LedOn()` en `apps/main.c`) y permanece en verde mientras el área siga vacía. El sistema entra al loop de `sensor_task` normalmente en las 3 repeticiones. |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -23,7 +23,7 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar el punto central de la especificación: el LED pasa de verde a amarillo/rojo recién cuando `occupancy_manager` confirma `AREA_OCCUPIED`, es decir, tras al menos `OCCUPANCY_DEFAULT_ENTER_MS` (1000 ms) de detección cruda sostenida (ver `sensor_task` en `main.c`, que llama `OccupancyUpdate()` y solo cambia el LED según su resultado). |
+| Objetivo | Verificar el punto central de la especificación: el LED pasa de verde a amarillo/rojo recién cuando `occupancy_manager` confirma `AREA_OCCUPIED`, es decir, tras al menos `OCCUPANCY_DEFAULT_ENTER_MS` (1000 ms) de detección cruda sostenida (ver `sensor_task` en `apps/main.c`, que llama `OccupancyUpdate()` y solo cambia el LED según su resultado). |
 | Precondiciones | Sistema arrancado, área vacía, LED en verde (TC-SYS-01). |
 | Procedimiento | 1. Ingresar al campo de visión del sensor y permanecer quieto, de forma continua, más de 1 s (presencia sin movimiento notorio).<br>2. Cronometrar desde el ingreso hasta que el LED cambia de verde a amarillo. |
 | Resultado esperado | El LED cambia a amarillo aproximadamente 1000 ms (± latencia de procesamiento/ODR) después del ingreso sostenido, consistente con TC-MOCC-02. El log reporta "Area ocupada (LED amarillo)". |
@@ -104,7 +104,7 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 | Objetivo | Verificar que el sistema deja un registro consistente y útil por consola serie de cada cambio de color del LED, como evidencia de ejecución de las pruebas. |
 | Precondiciones | Sistema en funcionamiento normal con monitor serie abierto y logging habilitado. |
 | Procedimiento | 1. Ejecutar una secuencia con al menos 2 transiciones de color (por ejemplo verde→amarillo→verde).<br>2. Guardar/capturar el log completo de la secuencia (por ejemplo, redirigiendo la salida de `idf.py monitor` a un archivo). |
-| Resultado esperado | El log contiene, de forma consistente con los eventos físicos reales y exactamente en los momentos de cada transición, las líneas "Area vacante (LED verde)", "Area ocupada (LED amarillo)" o "Movimiento detectado (LED rojo)" según corresponda (`ESP_LOGI` en `sensor_task`, `main/main.c`). En caso de falla de lectura del sensor aparece "lectura de estado fallida" (`ESP_LOGW`). |
+| Resultado esperado | El log contiene, de forma consistente con los eventos físicos reales y exactamente en los momentos de cada transición, las líneas "Area vacante (LED verde)", "Area ocupada (LED amarillo)" o "Movimiento detectado (LED rojo)" según corresponda (`ESP_LOGI` en `sensor_task`, `apps/main.c`). En caso de falla de lectura del sensor aparece "lectura de estado fallida" (`ESP_LOGW`). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -115,4 +115,5 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
-| 22/08/2026 | Se corrigen las líneas de log citadas en TC-SYS-08 (ya no existe "raw pres=%u mot=%u"; `sensor_task` loguea los cambios de color). Se detecta y corrige un defecto en `sensor_task` (`main/main.c`): el LED coloreaba directamente según el sensor crudo sin pasar por `occupancy_manager`, dejando el antirrebote sin efecto visible; se corrige para que el LED siga el estado confirmado (verde=`AREA_VACANT`, amarillo/rojo=`AREA_OCCUPIED` con distinción de movimiento en tiempo real) y se reescriben TC-SYS-02 a 05 en consecuencia |
+| 22/08/2026 | Se corrigen las líneas de log citadas en TC-SYS-08 (ya no existe "raw pres=%u mot=%u"; `sensor_task` loguea los cambios de color). Se detecta y corrige un defecto en `sensor_task` (`apps/main.c`): el LED coloreaba directamente según el sensor crudo sin pasar por `occupancy_manager`, dejando el antirrebote sin efecto visible; se corrige para que el LED siga el estado confirmado (verde=`AREA_VACANT`, amarillo/rojo=`AREA_OCCUPIED` con distinción de movimiento en tiempo real) y se reescriben TC-SYS-02 a 05 en consecuencia |
+| 22/08/2026 | Se renombra `main/` a `apps/`; se actualizan las referencias a `apps/main.c` |
