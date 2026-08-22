@@ -1,8 +1,11 @@
 .vscode/
 .clangd/
 .clangd
+scripts/
 
 #compilacion y tempoorales de CMAKE
 build/
 sdkconfig.old
 test/test_runner/sdkconfig
+#archivos
+code_dump.md
