@@ -1,18 +1,23 @@
 #ifndef HALLED_H
 #define HALLED_H
 
-/** \brief Abstracción del LED RGB direccionable (WS2812) conectado a la placa.
+/** \brief Capa de abstracción del LED RGB direccionable (WS2812) conectado a la placa.
  *
  * Envuelve el componente led_strip (RMT) para exponer una interfaz simple
  * de inicialización y control de color/apagado del LED indicador.
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel ivan
  *
  * @section changelog
  *
  * |   Date     | Description                                            |
  * |:----------:|:-------------------------------------------------------|
  * | 07/07/2026 | Document creation                                      |
+ * | 08/07/2026 | Se agregan funciones de encendido/apagado y cambio de color. |
+ * | 09/07/2026 | Se agregan funciones LedPresence y LedMotion.          |
+ * | 10/07/2026 | Se agrega variable led_ready para controlar el estado del LED. |
+ * | 20/08/2026 | Se actualiza la documentación y se corrigen errores menores. |
+
  *
  **/
 
@@ -20,7 +25,7 @@
 #include <stdint.h>
 
 /*==================[macros]=================================================*/
-#define LED_PIN (8) /**< Pin GPIO conectado al LED RGB direccionable */
+#define LED_PIN (8) /**< Pin GPIO conectado al LED RGB  */
 
 /*==================[typedef]================================================*/
 
@@ -29,7 +34,7 @@
 /*==================[external functions declaration]=========================*/
 
 /**
- * @brief Inicializa el driver del LED RGB direccionable.
+ * @brief Inicializa el driver del LED RGB.
  */
 void ledInit(void);
 

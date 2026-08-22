@@ -10,36 +10,36 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar que `app_main` inicializa sensor, umbrales, gestor de ocupación, LED e interrupción sin errores, y que el sistema queda en `AREA_VACANT` con el LED apagado si no hay presencia. |
+| Objetivo | Verificar que `app_main` inicializa sensor, umbrales, gestor de ocupación, LED e interrupción sin errores, y que el sistema queda en verde (`LED_INDICATOR_VACANT`) si no hay presencia. |
 | Precondiciones | Área frente al sensor vacía. Firmware `presenceSensor` flasheado. |
 | Procedimiento | 1. Encender/reiniciar la placa con el área vacía y el monitor serie abierto.<br>2. Revisar el log completo de arranque.<br>3. Repetir 3 veces. |
-| Resultado esperado | No aparecen errores de I2C, `WHO_AM_I` inválido, ni fallas de configuración de umbrales/interrupción en el log. El LED permanece apagado. El sistema entra al loop de `sensor_task` normalmente en las 3 repeticiones. |
+| Resultado esperado | No aparecen errores de I2C, `WHO_AM_I` inválido, ni fallas de configuración de umbrales/interrupción en el log. El LED enciende en verde (estado inicial fijado por `app_main` antes de crear `sensor_task`, ver `LedOn()` en `main.c`) y permanece en verde mientras el área siga vacía. El sistema entra al loop de `sensor_task` normalmente en las 3 repeticiones. |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
 | Ejecutado por / Fecha | |
 
-## TC-SYS-02 — Encendido del LED ante presencia sostenida
+## TC-SYS-02 — El LED confirma ocupación (amarillo) tras persistencia ≥ 1000 ms
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar el punto central de la especificación: "el LED se enciende mientras el área está ocupada". |
-| Precondiciones | Sistema arrancado, `AREA_VACANT`, LED apagado. |
-| Procedimiento | 1. Ingresar al campo de visión del sensor y permanecer de forma continua más de 1 s.<br>2. Cronometrar desde el ingreso hasta que el LED enciende. |
-| Resultado esperado | El LED enciende en verde dentro de un tiempo razonable posterior a 1000 ms desde el ingreso sostenido (consistente con TC-MOCC-02), y el log reporta "Area OCUPADA". |
+| Objetivo | Verificar el punto central de la especificación: el LED pasa de verde a amarillo/rojo recién cuando `occupancy_manager` confirma `AREA_OCCUPIED`, es decir, tras al menos `OCCUPANCY_DEFAULT_ENTER_MS` (1000 ms) de detección cruda sostenida (ver `sensor_task` en `main.c`, que llama `OccupancyUpdate()` y solo cambia el LED según su resultado). |
+| Precondiciones | Sistema arrancado, área vacía, LED en verde (TC-SYS-01). |
+| Procedimiento | 1. Ingresar al campo de visión del sensor y permanecer quieto, de forma continua, más de 1 s (presencia sin movimiento notorio).<br>2. Cronometrar desde el ingreso hasta que el LED cambia de verde a amarillo. |
+| Resultado esperado | El LED cambia a amarillo aproximadamente 1000 ms (± latencia de procesamiento/ODR) después del ingreso sostenido, consistente con TC-MOCC-02. El log reporta "Area ocupada (LED amarillo)". |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
 | Ejecutado por / Fecha | |
 
-## TC-SYS-03 — Apagado del LED al confirmarse la desocupación
+## TC-SYS-03 — Distinción en tiempo real de rojo (movimiento) y apagado tras ausencia ≥ 5000 ms
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar el segundo punto central de la especificación: "se apaga al confirmarse que el área está desocupada". |
-| Precondiciones | Sistema en `AREA_OCCUPIED`, LED encendido (TC-SYS-02). |
-| Procedimiento | 1. Retirarse completamente del campo de visión y permanecer fuera de forma continua más de 5 s.<br>2. Cronometrar desde el egreso hasta que el LED apaga. |
-| Resultado esperado | El LED apaga dentro de un tiempo razonable posterior a 5000 ms desde el egreso sostenido (consistente con TC-MOCC-04), y el log reporta "Area VACANTE". |
+| Objetivo | Verificar que, una vez confirmada la ocupación, el LED distingue movimiento (rojo) de presencia sin movimiento (amarillo) en tiempo real, sin antirrebote adicional para esa distinción; y que el LED vuelve a verde recién cuando `occupancy_manager` confirma `AREA_VACANT`, tras `OCCUPANCY_DEFAULT_EXIT_MS` (5000 ms) de ausencia sostenida. |
+| Precondiciones | Sistema con el LED en amarillo (ocupado, TC-SYS-02). |
+| Procedimiento | 1. Con la ocupación ya confirmada (LED amarillo), agitar la mano frente al sensor y cronometrar hasta que el LED cambia a rojo; dejar de moverse y verificar que vuelve a amarillo sin demora perceptible.<br>2. Retirarse completamente del campo de visión y permanecer fuera de forma continua más de 5 s; cronometrar desde el egreso hasta que el LED apaga a verde. |
+| Resultado esperado | El cambio amarillo↔rojo ocurre dentro de un ciclo de lectura del sensor (≈66 ms al ODR de 15 Hz, o hasta 200 ms si cae a polling), sin esperar ningún antirrebote adicional (logs "Movimiento detectado (LED rojo)" / "Area ocupada (LED amarillo)"). El LED vuelve a verde aproximadamente 5000 ms después del egreso sostenido, consistente con TC-MOCC-04 (log "Area vacante (LED verde)"). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -49,10 +49,10 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar que una persona que simplemente pasa caminando frente al sensor, sin detenerse (presencia sostenida menor a 1 s), no enciende el LED. |
-| Precondiciones | Sistema en `AREA_VACANT`. |
+| Objetivo | Verificar que una persona que simplemente pasa caminando frente al sensor, sin detenerse (presencia sostenida menor a 1 s), no hace cambiar de color al LED — el antirrebote de `occupancy_manager` filtra el transitorio antes de que llegue al LED. |
+| Precondiciones | Sistema en verde (área vacía). |
 | Procedimiento | 1. Caminar cruzando el campo de visión del sensor sin detenerse, a paso normal, 5 veces.<br>2. Observar el LED y el log en cada pasada. |
-| Resultado esperado | El LED no se enciende en ninguna de las 5 pasadas; el sistema permanece en `AREA_VACANT`. |
+| Resultado esperado | El LED permanece en verde en las 5 pasadas; no se registra ningún log de cambio de color. |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -62,10 +62,10 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar que, con el área ocupada, una interrupción breve de la detección (menor a 5 s) no apaga el LED antes de tiempo (evita parpadeo/flicker). |
-| Precondiciones | Sistema en `AREA_OCCUPIED`, LED encendido. |
+| Objetivo | Verificar que, con la ocupación ya confirmada (LED amarillo o rojo), una interrupción breve de la detección (menor a 5 s) no hace volver el LED a verde antes de tiempo (evita parpadeo/flicker), gracias al antirrebote de salida de `occupancy_manager`. |
+| Precondiciones | LED en amarillo o rojo (ocupación confirmada, TC-SYS-02/03). |
 | Procedimiento | 1. Agacharse o moverse fuera del rango del sensor por ~2-3 s y volver a la posición original antes de los 5 s.<br>2. Repetir 3 veces. |
-| Resultado esperado | El LED permanece encendido durante todo el proceso en las 3 repeticiones (no debe apagarse y volver a encender). |
+| Resultado esperado | El LED permanece en amarillo o rojo durante todo el proceso en las 3 repeticiones (no debe volver a verde y recolorear). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -101,10 +101,10 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 
 | Campo | Detalle |
 | :--- | :--- |
-| Objetivo | Verificar que el sistema deja un registro consistente y útil por consola serie de cada evento relevante (lecturas crudas y cambios de estado confirmados), como evidencia de ejecución de las pruebas. |
+| Objetivo | Verificar que el sistema deja un registro consistente y útil por consola serie de cada cambio de color del LED, como evidencia de ejecución de las pruebas. |
 | Precondiciones | Sistema en funcionamiento normal con monitor serie abierto y logging habilitado. |
-| Procedimiento | 1. Ejecutar una secuencia con al menos 2 transiciones de ocupación (entrada y salida).<br>2. Guardar/capturar el log completo de la secuencia (por ejemplo, redirigiendo la salida de `idf.py monitor` a un archivo). |
-| Resultado esperado | El log contiene, de forma consistente con los eventos físicos reales, las líneas "raw pres=%u mot=%u" en cada ciclo y "Area OCUPADA"/"Area VACANTE" exactamente en los momentos de transición confirmada. |
+| Procedimiento | 1. Ejecutar una secuencia con al menos 2 transiciones de color (por ejemplo verde→amarillo→verde).<br>2. Guardar/capturar el log completo de la secuencia (por ejemplo, redirigiendo la salida de `idf.py monitor` a un archivo). |
+| Resultado esperado | El log contiene, de forma consistente con los eventos físicos reales y exactamente en los momentos de cada transición, las líneas "Area vacante (LED verde)", "Area ocupada (LED amarillo)" o "Movimiento detectado (LED rojo)" según corresponda (`ESP_LOGI` en `sensor_task`, `main/main.c`). En caso de falla de lectura del sensor aparece "lectura de estado fallida" (`ESP_LOGW`). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -115,3 +115,4 @@ ESP32-C6-DevKitC-1 con el sensor STHS34PF80 y el LED indicador reales.
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
+| 22/08/2026 | Se corrigen las líneas de log citadas en TC-SYS-08 (ya no existe "raw pres=%u mot=%u"; `sensor_task` loguea los cambios de color). Se detecta y corrige un defecto en `sensor_task` (`main/main.c`): el LED coloreaba directamente según el sensor crudo sin pasar por `occupancy_manager`, dejando el antirrebote sin efecto visible; se corrige para que el LED siga el estado confirmado (verde=`AREA_VACANT`, amarillo/rojo=`AREA_OCCUPIED` con distinción de movimiento en tiempo real) y se reescriben TC-SYS-02 a 05 en consecuencia |

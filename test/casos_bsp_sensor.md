@@ -1,7 +1,8 @@
 # Casos de prueba — `board/sths34pf80` (BSP del sensor)
 
 Verifican la API declarada en `board/inc/sths34pf80.h`:
-`Sths34pf80Init/AttachInterrupt/SetThresholds/GetStatus/DataReady`, sobre el
+`Sths34pf80Init/AttachInterrupt/SetThresholds/GetStatus/DataReady`, más las
+funciones de diagnóstico `GetRawSignals`/`DebugReadEmbedded`, sobre el
 sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 
 ---
@@ -30,17 +31,20 @@ sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 > [test_runner/](test_runner/) (`test_bsp_sensor_thresholds`) automatiza que
 > `Sths34pf80SetThresholds(200, 100)` (valores por defecto de `main/main.c`)
 > devuelva éxito y que el sensor siga respondiendo `GetStatus` tras el
-> `reset_algo()`. **No** automatiza la relectura byte a byte de los umbrales
-> desde la página de funciones embebidas (requiere la secuencia exacta de
-> AN5867 para `PAGE_RW_FUNC_CFG_READ`/`FUNC_CFG_DATA`, no disponible en este
-> repo) — esa relectura, el segundo par de valores y la comparación del
-> comportamiento de detección (TC-BSENS-06) siguen siendo manuales.
+> `reset_algo()`. **No** automatiza todavía la relectura byte a byte de los
+> umbrales: la secuencia de `PAGE_RW_FUNC_CFG_READ`/`FUNC_CFG_DATA` de AN5867
+> ya está implementada en el BSP (`Sths34pf80DebugReadEmbedded`, vía la
+> función interna `emb_read` en `board/src/sths34pf80.c`), pero `test_runner/`
+> todavía no la invoca (ver TC-BSENS-07) — esa relectura, el segundo par de
+> valores y la comparación del comportamiento de detección (TC-BSENS-06)
+> siguen siendo manuales hasta que se agregue esa llamada al firmware de
+> prueba.
 
 | Campo | Detalle |
 | :--- | :--- |
 | Objetivo | Verificar que `Sths34pf80SetThresholds(presence_ths, motion_ths)` escribe correctamente los umbrales en la página de funciones embebidas y ejecuta el reset del algoritmo requerido tras el cambio. |
-| Precondiciones | Sensor inicializado (TC-BSENS-01). Firmware instrumentado para releer los registros de umbral tras la configuración (ver también TC-HI2C-03). |
-| Procedimiento | 1. Ejecutar `Sths34pf80SetThresholds(200, 100)` (valores por defecto de `main.c`).<br>2. Releer los umbrales desde el sensor.<br>3. Repetir con un segundo par de valores, por ejemplo `(50, 20)`, y comparar el comportamiento de detección resultante (ver TC-BSENS-06). |
+| Precondiciones | Sensor inicializado (TC-BSENS-01). Firmware instrumentado que llame `Sths34pf80DebugReadEmbedded()` tras la configuración para releer los umbrales (ver también TC-HI2C-03). |
+| Procedimiento | 1. Ejecutar `Sths34pf80SetThresholds(200, 100)` (valores por defecto de `main.c`).<br>2. Llamar `Sths34pf80DebugReadEmbedded()` y loguear `presence_ths`/`motion_ths`/`algo_config`.<br>3. Repetir con un segundo par de valores, por ejemplo `(50, 20)`, y comparar el comportamiento de detección resultante (ver TC-BSENS-06). |
 | Resultado esperado | Los umbrales releídos coinciden con los escritos en ambos casos. El sensor sigue respondiendo con `GetStatus`/`DataReady` después de la reconfiguración (el `reset_algo()` no deja el sensor en un estado inválido). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
@@ -65,9 +69,9 @@ sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 | Campo | Detalle |
 | :--- | :--- |
 | Objetivo | Verificar que `Sths34pf80GetStatus` refleja correctamente los bits `PRES_FLAG`/`MOT_FLAG` según la presencia y el movimiento reales frente al sensor. |
-| Precondiciones | Sistema en funcionamiento normal, con el log de `sensor_task` mostrando "raw pres=%u mot=%u" en cada ciclo. |
-| Procedimiento | 1. Con el área vacía y sin movimiento, observar el log durante 30 s.<br>2. Colocar una persona quieta frente al sensor (presencia sin movimiento notorio) y observar el log.<br>3. Agitar la mano frente al sensor (movimiento) y observar el log.<br>4. Retirar toda presencia y volver a observar. |
-| Resultado esperado | `pres=0, mot=0` con el área vacía. `pres=1` cuando hay una persona frente al sensor (con o sin `mot`). `mot=1` durante el movimiento activo. Ambos flags vuelven a `0` al retirar la presencia. |
+| Precondiciones | Sistema en funcionamiento normal. `sensor_task` (`main/main.c`) no loguea `pres`/`mot` crudos directamente: el LED refleja el estado *confirmado* por `occupancy_manager` (con hasta 1000/5000 ms de antirrebote, ver TC-SYS-02 a 05), no los flags crudos en tiempo real. Para verificar `pres`/`mot` sin ese retardo, usar un firmware instrumentado que loguee el retorno de `Sths34pf80GetStatus` directamente (o `Sths34pf80GetRawSignals`, ver TC-BSENS-07). |
+| Procedimiento | 1. Con el área vacía y sin movimiento, observar el log instrumentado durante 30 s.<br>2. Colocar una persona quieta frente al sensor (presencia sin movimiento notorio) y observar el log.<br>3. Agitar la mano frente al sensor (movimiento) y observar el log.<br>4. Retirar toda presencia y volver a observar. |
+| Resultado esperado | `pres=0, mot=0` con el área vacía. `pres=1` cuando hay una persona frente al sensor (con o sin `mot`). `mot=1` durante el movimiento activo. Ambos flags vuelven a `0` al retirar la presencia — todo esto en tiempo real, ciclo a ciclo, independientemente del antirrebote que aplica luego `occupancy_manager` sobre el LED (ver TC-SYS-02 a 05). |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
 | Observaciones | |
@@ -99,8 +103,22 @@ sensor STHS34PF80 real (dirección I2C `0x5A`, `WHO_AM_I` esperado `0xD3`).
 | Observaciones | |
 | Ejecutado por / Fecha | |
 
+## TC-BSENS-07 — Diagnóstico: señales crudas y relectura de la página embebida
+
+| Campo | Detalle |
+| :--- | :--- |
+| Objetivo | Verificar las funciones de diagnóstico `Sths34pf80GetRawSignals` (TPRESENCE/TMOTION crudos, antes de compararlos contra los umbrales) y `Sths34pf80DebugReadEmbedded` (relectura de `PRESENCE_THS`/`MOTION_THS`/`ALGO_CONFIG` desde la página de funciones embebidas), usadas para depurar el algoritmo sin depender únicamente de `PRES_FLAG`/`MOT_FLAG`. |
+| Precondiciones | Sensor inicializado (TC-BSENS-01), umbrales configurados (TC-BSENS-02). Firmware instrumentado que llame ambas funciones en loop y loguee los valores. |
+| Procedimiento | 1. Con el área vacía, llamar `Sths34pf80GetRawSignals` varias veces y observar que `tpresence`/`tmotion` fluctúan alrededor de valores bajos, con `func_status_raw`/`ctrl0_raw` consistentes con `GetStatus`.<br>2. Colocar una persona frente al sensor y repetir, verificando que `tpresence`/`tmotion` suben de forma coherente con la detección.<br>3. Llamar `Sths34pf80DebugReadEmbedded` y verificar que `presence_ths`/`motion_ths` coinciden con los valores escritos por `Sths34pf80SetThresholds` (ver TC-BSENS-02) y que `algo_config` refleja `ALGO_CONFIG_SEL_ABS \| ALGO_CONFIG_COMP_TYPE` fijados por `Sths34pf80Init`. |
+| Resultado esperado | Ambas funciones retornan `STHS_OK` y los valores leídos son coherentes con la configuración escrita y con el estímulo real aplicado al sensor. |
+| Resultado obtenido | |
+| Veredicto | ☐ OK ☐ NOK |
+| Observaciones | |
+| Ejecutado por / Fecha | |
+
 ## Changelog
 
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
+| 22/08/2026 | Se corrige la nota de TC-BSENS-02: la relectura byte a byte de AN5867 ya está implementada (`Sths34pf80DebugReadEmbedded`), solo falta automatizarla en `test_runner/`; se corrige TC-BSENS-04 (el log `raw pres=%u mot=%u` ya no existe; además el LED ahora refleja el estado confirmado por `occupancy_manager`, con antirrebote, no los flags crudos en tiempo real, por lo que la verificación de `pres`/`mot` requiere loguear `GetStatus` directamente); se agrega TC-BSENS-07 para las funciones de diagnóstico `GetRawSignals`/`DebugReadEmbedded` |

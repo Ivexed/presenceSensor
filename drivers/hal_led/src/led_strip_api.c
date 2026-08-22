@@ -1,8 +1,4 @@
-/*
- * SPDX-FileCopyrightText: 2022 Espressif Systems (Shanghai) CO LTD
- *
- * SPDX-License-Identifier: Apache-2.0
- */
+
 #include "esp_log.h"
 #include "esp_check.h"
 #include "led_strip.h"

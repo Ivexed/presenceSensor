@@ -57,15 +57,12 @@ static int8_t set_odr(sths_odr_t odr)
 }
 
 /** \brief Escribe uno o mas bytes consecutivos en la pagina de funciones
- * embebidas, en una sola sesion de acceso.
+ * en una sola sesion de acceso.
  *
- * Secuencia (datasheet seccion 11 + AN5867, igual que el driver oficial de
- * ST sths34pf80_func_cfg_write): FUNC_CFG_ADDR se fija UNA sola vez y el
+ * Secuencia (datasheet seccion 11, igual que el driver oficial de
+ * ST sths34pf80_func_cfg_write): FUNC_CFG_ADDR se fija por unica vez y el
  * puntero interno del sensor auto-incrementa con cada byte escrito en
- * FUNC_CFG_DATA. Escribir cada byte con su propio ciclo de
- * entrada/salida de CTRL2.FUNC_CFG_ACCESS (como se hacia antes) dejaba mal
- * aplicados los bytes que no fueran los primeros (ej. MOTION_THS nunca
- * quedaba escrito de verdad).
+ * FUNC_CFG_DATA. Secuencia:
  *
  *  1) CTRL2.FUNC_CFG_ACCESS = 1
  *  2) FUNC_CFG_ADDR = dirección embebida inicial
@@ -98,8 +95,7 @@ static int8_t emb_write(uint8_t emb_addr, const uint8_t *data, uint8_t len)
 
 /** \brief Relee uno o mas bytes consecutivos de la pagina de funciones
  * embebidas, en una sola sesion de acceso (mismo patron que emb_write pero
- * con PAGE_RW_FUNC_CFG_READ). Solo para diagnostico: el llamador debe
- * asegurarse de estar en power-down antes de invocarla. */
+ * con PAGE_RW_FUNC_CFG_READ). */
 static int8_t emb_read(uint8_t emb_addr, uint8_t *data, uint8_t len)
 {
     if (write_reg(REG_CTRL2, CTRL2_FUNC_CFG_ACCESS) != STHS_OK) return STHS_ERROR;
@@ -172,14 +168,13 @@ int8_t Sths34pf80Init(const sths_config_t *config)
 
     /* SEL_ABS: compara en valor absoluto en vez de con signo. Sin este bit
      * (default de fabrica: 0) los flags de presencia/movimiento pueden
-     * quedar pegados o no dispararse segun el signo de la senial compensada
-     * (reportado en el foro de ST para PRES_FLAG).
+     * quedar pegados o no dispararse segun el signo de la senñal compensada.
      *
      * COMP_TYPE: habilita la compensacion embebida de variaciones de
      * temperatura ambiente en la temperatura de objeto (datasheet 12.6).
      * Solo funciona con CTRL0 en modo de ganancia default (F1h, que es el
-     * que deja el sensor de fabrica y no tocamos). Sin esto, una deriva
-     * lenta de temperatura ambiente se lee como si fuera senial de objeto y
+     * que deja el sensor de fabrica). Sin esto, una deriva
+     * lenta de temperatura ambiente se lee como si fuera señal de objeto y
      * PRES_FLAG puede quedar activo indefinidamente aunque no haya nadie.
      *
      * Se escribe aca porque el sensor todavia esta en power-down (el primer

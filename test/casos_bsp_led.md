@@ -1,8 +1,16 @@
 # Casos de prueba — `board/led` (BSP del LED indicador)
 
-Verifican la API declarada en `board/inc/led.h`: `LedInit/LedOn/LedOff`,
-sobre el LED direccionable (WS2812) real de la placa, manejado internamente
-a través de `hal_led`.
+Verifican la API declarada en `board/inc/led.h`:
+`LedInit/LedOn/LedOff/LedPresence/LedMotion`, sobre el LED direccionable
+(WS2812) real de la placa, manejado internamente a través de `hal_led`.
+
+> En el flujo normal de `main.c` (`sensor_task`), el LED alterna entre
+> `LedOn()` (verde, área vacante confirmada) y, una vez confirmada la
+> ocupación por el antirrebote de `occupancy_manager`, `LedPresence()`
+> (amarillo, presencia sin movimiento) o `LedMotion()` (rojo, movimiento,
+> distinguido en tiempo real) — ver TC-SYS-02/03. `LedOff()` no se invoca
+> durante la operación normal; se verifica de forma aislada (TC-BLED-03) y
+> es la usada por `test_runner/` antes de `LedInit` (TC-BLED-04).
 
 > Los códigos de retorno de `LedInit/LedOn/LedOff` (TC-BLED-01/02/03) y el
 > `LED_ERROR` al usarlas antes de `LedInit` (TC-BLED-04) están automatizados
@@ -44,7 +52,7 @@ a través de `hal_led`.
 | :--- | :--- |
 | Objetivo | Verificar que `LedOff()` apaga completamente el LED, sin brillo residual. |
 | Precondiciones | LED encendido (TC-BLED-02). |
-| Procedimiento | 1. Invocar la condición que dispara `LedOff()` (área desocupada confirmada, ver TC-SYS-03) o llamarla directamente.<br>2. Observar el LED en un ambiente con poca luz para detectar brillo residual. |
+| Procedimiento | 1. Llamar `LedOff()` directamente desde un firmware de prueba (`main.c` no la invoca en su flujo normal, ver nota arriba; `test_runner/` sí la ejercita en `test_bsp_led_before_init`, pero antes de `LedInit`).<br>2. Observar el LED en un ambiente con poca luz para detectar brillo residual. |
 | Resultado esperado | El LED queda completamente apagado. `LedOff()` retorna éxito. |
 | Resultado obtenido | |
 | Veredicto | ☐ OK ☐ NOK |
@@ -64,8 +72,35 @@ a través de `hal_led`.
 | Observaciones | |
 | Ejecutado por / Fecha | |
 
+## TC-BLED-05 — `LedPresence` enciende en amarillo
+
+| Campo | Detalle |
+| :--- | :--- |
+| Objetivo | Verificar que `LedPresence()` enciende el LED en amarillo (R=255, G=255, B=0), indicador de presencia sin movimiento. |
+| Precondiciones | LED inicializado (TC-BLED-01). |
+| Procedimiento | 1. Provocar la condición que dispara `LedPresence()` en `sensor_task` (presencia sostenida ≥1000 ms frente al sensor sin movimiento, hasta que `occupancy_manager` confirma la ocupación, ver TC-SYS-02) o llamarla directamente desde un firmware de prueba.<br>2. Observar el color del LED a simple vista. |
+| Resultado esperado | El LED se enciende en amarillo, sin tinte azul perceptible. `LedPresence()` retorna éxito (no `LED_ERROR`). |
+| Resultado obtenido | |
+| Veredicto | ☐ OK ☐ NOK |
+| Observaciones | |
+| Ejecutado por / Fecha | |
+
+## TC-BLED-06 — `LedMotion` enciende en rojo
+
+| Campo | Detalle |
+| :--- | :--- |
+| Objetivo | Verificar que `LedMotion()` enciende el LED en rojo puro (R=255, G=0, B=0), indicador de movimiento. |
+| Precondiciones | LED inicializado (TC-BLED-01). |
+| Procedimiento | 1. Con la ocupación ya confirmada (LED en amarillo, ver TC-BLED-05), provocar la condición que dispara `LedMotion()` en `sensor_task` (movimiento real frente al sensor, `mot=1`, ver TC-SYS-03) o llamarla directamente desde un firmware de prueba.<br>2. Observar el color del LED a simple vista. |
+| Resultado esperado | El LED se enciende en rojo, sin tinte verde ni azul perceptible. `LedMotion()` retorna éxito (no `LED_ERROR`). |
+| Resultado obtenido | |
+| Veredicto | ☐ OK ☐ NOK |
+| Observaciones | |
+| Ejecutado por / Fecha | |
+
 ## Changelog
 
 | Fecha | Descripción |
 | :---: | :--- |
 | 28/07/2026 | Creación del documento |
+| 22/08/2026 | Se corrige TC-BLED-03 (`LedOff` ya no se invoca en el flujo normal de `main.c`); se agregan TC-BLED-05/06 (`LedPresence`/`LedMotion`, usadas por `sensor_task` para el indicador tricolor) |

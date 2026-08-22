@@ -1,21 +1,22 @@
 #ifndef OCCUPANCY_MANAGER_H
 #define OCCUPANCY_MANAGER_H
 
-/** \brief Gestor de ocupación con antirrebote lógico.
+/** \brief Capa Middleware - Gestor de ocupación con antirrebote logico.
  *
  * Procesa los flags crudos de presencia/movimiento del BSP mediante una
- * máquina de estados con persistencia temporal, evitando falsos disparos
+ * maquina de estados con persistencia temporal, evitando falsos disparos
  * por ruidos transitorios antes de confirmar una ocupación real.
  *
- * Capa de middleware: depende del BSP, no del hardware del MCU.
+ * @note Capa de middleware: depende del BSP, no del hardware del MCU.
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel Ivan 2026
  *
  * @section changelog
  *
  * |   Date     | Description                                            |
  * |:----------:|:-------------------------------------------------------|
  * | 25/06/2026 | Document creation                                      |
+ * | 26/07/2026 | Implementación del gestor de ocupación                 |
  *
  **/
 

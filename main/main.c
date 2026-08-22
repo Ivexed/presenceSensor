@@ -83,12 +83,18 @@ static void sensor_task(void *arg)
             continue;
         }
 
-        /* LED indicador: muestra lo que detecta el
-         * sensor. Rojo = movimiento, amarillo = presencia sin movimiento,
-         * verde = area vacante (nada detectado) */
-        led_indicator_t led_state = mot ? LED_INDICATOR_MOTION
-                                    : pres ? LED_INDICATOR_PRESENCE
-                                    : LED_INDICATOR_VACANT;
+        /* Antirrebote logico: recien pasa a AREA_OCCUPIED tras persistencia
+         * sostenida, y recien vuelve a AREA_VACANT tras ausencia sostenida
+         * (ver middleware/occupancy_manager). El LED sigue este estado
+         * confirmado, no el flag crudo del sensor. */
+        area_state_t occ_state = OccupancyUpdate(pres, mot, now_ms());
+
+        /* LED indicador: verde = area vacante confirmada. Ya ocupada,
+         * rojo = movimiento, amarillo = presencia sin movimiento (esta
+         * distincion si se toma en tiempo real, sin antirrebote adicional). */
+        led_indicator_t led_state = (occ_state != AREA_OCCUPIED) ? LED_INDICATOR_VACANT
+                                    : mot ? LED_INDICATOR_MOTION
+                                    : LED_INDICATOR_PRESENCE;
         if (led_state != prev_led) {
             switch (led_state) {
                 case LED_INDICATOR_MOTION:
@@ -106,10 +112,6 @@ static void sensor_task(void *arg)
             }
             prev_led = led_state;
         }
-
-        /* Antirrebote logico de ocupacion, disponible para otros usos
-         * futuros via OccupancyGetState() (no se loguea aca). */
-        (void)OccupancyUpdate(pres, mot, now_ms());
     }
 }
 

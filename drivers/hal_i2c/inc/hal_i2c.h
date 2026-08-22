@@ -1,21 +1,22 @@
 #ifndef HAL_I2C_H
 #define HAL_I2C_H
 
-/** \brief Abstracción del periférico I2C interno del microcontrolador.
+/** \brief Capa de abstracción del periférico I2C.
  *
  * Provee funciones genéricas para inicializar el bus I2C y realizar
- * lecturas/escrituras de registros de un esclavo. Aísla a las capas
+ * lecturas/escrituras de registros. Aisla a las capas
  * superiores (BSP) del driver específico del ESP-IDF.
  *
  * @note Esta capa NO conoce el sensor: solo mueve bytes por el bus.
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel ivan
  *
  * @section changelog
  *
  * |   Date     | Description                                            |
  * |:----------:|:-------------------------------------------------------|
  * | 25/06/2026 | Document creation                                      |
+ * | 27/06/2026 | Se agregan funciones de lectura/escritura de registros.|
  *
  **/
 
@@ -24,8 +25,8 @@
 #include <stdbool.h>
 
 /*==================[macros]=================================================*/
-#define HAL_I2C_OK         (0)    /**< Operación exitosa */
-#define HAL_I2C_ERROR      (-1)   /**< Error genérico */
+#define HAL_I2C_OK         (0)    /**< Operacion exitosa */
+#define HAL_I2C_ERROR      (-1)   /**< Error generico */
 
 /*==================[typedef]================================================*/
 

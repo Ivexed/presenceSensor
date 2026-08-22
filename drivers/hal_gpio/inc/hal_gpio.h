@@ -1,13 +1,13 @@
 #ifndef HAL_GPIO_H
 #define HAL_GPIO_H
 
-/** \brief Abstracción de pines GPIO del microcontrolador.
+/** \brief Abstracción de GPIO del microcontrolador.
  *
  * Ofrece configuración de un pin como entrada con interrupción (usado para
  * recibir la señal INT proveniente del sensor) y como salida digital simple
  * (usado por el BSP para manejar el LED indicador).
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel ivan
  *
  * @section changelog
  *
@@ -48,38 +48,38 @@ typedef void (*hal_gpio_isr_t)(void *args);
  * Instala el servicio de interrupciones la primera vez que se invoca.
  *
  * @param pin_num     Número de pin GPIO.
- * @param edge        Flanco de disparo de la interrupción.
+ * @param edge        Flanco de disparo de la interrupcionn.
  * @param pullup      true para habilitar pull-up interno.
- * @param isr_handler Función a ejecutar en la interrupción (contexto ISR).
+ * @param isr_handler Funcion a ejecutar en la interrupc(contexto ISR).
  * @param args        Argumento opaco pasado al handler.
- * @return HAL_GPIO_OK en éxito, HAL_GPIO_ERROR en fallo.
+ * @return            HAL_GPIO_OK en éxito, HAL_GPIO_ERROR en fallo.
  */
 int8_t HalGpioCfgInterrupt(int pin_num, hal_gpio_edge_t edge, bool pullup,
                            hal_gpio_isr_t isr_handler, void *args);
 
 /**
- * @brief Lee el nivel lógico actual de un pin de entrada.
+ * @brief lee el nivel lógico actual de un pin de entrada.
  *
- * @param pin_num Número de pin GPIO.
- * @return 0 o 1 según el nivel; HAL_GPIO_ERROR si el pin es inválido.
+ * @param pin_num numero de pin GPIO.
+ * @return 0 o 1 segun el nivel; HAL_GPIO_ERROR si el pin es invalido.
  */
 int8_t HalGpioRead(int pin_num);
 
 /**
  * @brief Configura un pin GPIO como salida digital.
  *
- * @param pin_num       Número de pin GPIO.
- * @param initial_level Nivel lógico inicial (0 o 1).
+ * @param pin_num       Numero de pin GPIO.
+ * @param initial_level Nivel logico inicial (0 o 1).
  * @return HAL_GPIO_OK en éxito, HAL_GPIO_ERROR en fallo.
  */
 int8_t HalGpioCfgOutput(int pin_num, uint8_t initial_level);
 
 /**
- * @brief Escribe el nivel lógico de un pin configurado como salida.
+ * @brief Escribe el nivel logico de un pin configurado como salida.
  *
- * @param pin_num Número de pin GPIO.
- * @param level   Nivel lógico a escribir (0 o 1).
- * @return HAL_GPIO_OK en éxito, HAL_GPIO_ERROR en fallo.
+ * @param pin_num Numero de pin GPIO.
+ * @param level   Nivel logico a escribir (0 o 1).
+ * @return HAL_GPIO_OK en exito, HAL_GPIO_ERROR en fallo.
  */
 int8_t HalGpioWrite(int pin_num, uint8_t level);
 

@@ -32,9 +32,9 @@ static bool led_ready = false;
 
 int8_t LedInit(int pin_num)
 {
-    (void)pin_num; /* El LED RGB direccionable de la placa usa un pin fijo (LED_PIN, ver halLed.h). */
+    (void)pin_num; /* El LED RGB de la placa usa un pin fijo (LED_PIN, ver halLed.h). */
 
-    /* Delega la configuración del LED RGB direccionable en la HAL. */
+    /* Delega la configuración del LED RGB en la HAL. */
     ledInit();
     led_ready = true;
     return LED_OK;

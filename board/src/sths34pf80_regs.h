@@ -1,7 +1,8 @@
 #ifndef STHS34PF80_REGS_H
 #define STHS34PF80_REGS_H
 
-/** \brief Mapa de registros del STHS34PF80.
+/** \brief Mapa de registros del STHS34PF80. BASADO EN EL DATASHEET STHS34PF80 REV. 1.0 (2022-06-30)
+ * y en el driver oficial de ST (STMicroelectronics) sths34pf80_func_cfg_write.c
  *
  * Direcciones tomadas de la Tabla 15 (página principal) y Tabla 16
  * @author STM

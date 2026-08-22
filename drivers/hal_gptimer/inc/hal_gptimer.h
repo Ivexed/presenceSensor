@@ -1,16 +1,13 @@
 #ifndef HAL_GPTIMER_H
 #define HAL_GPTIMER_H
 
-/** \brief Abstracción del timer de propósito general (GPTimer) del MCU.
+/** \brief Capa de abstracción del timer de propósito general (GPTimer).
  *
- * Provee marcas temporales en milisegundos y esperas bloqueantes sin depender
- * del scheduler de FreeRTOS, usando el hardware GPTimer del ESP32-C6.
+ * Provee marcas temporales en milisegundos.
  *
- * El timer se inicializa con resolución de 1 µs (1 MHz), con lo que la función
- * HalGpTimerGetMs() desborda cada ~49 días. La función init es idempotente:
- * puede llamarse desde múltiples módulos.
+ * El timer se inicializa con resolución de 1 µs (1 MHz).
  *
- * @author AyPSE 2026
+ * @author Sosa Capelli Gabriel ivan
  *
  * @section changelog
  *
@@ -45,7 +42,7 @@ int8_t HalGpTimerInit(void);
 /**
  * @brief Retorna el tiempo transcurrido desde la inicialización en milisegundos.
  *
- * @return Milisegundos transcurridos (uint32_t, desborda cada ~49 días).
+ * @return Milisegundos transcurridos (uint32_t).
  */
 uint32_t HalGpTimerGetMs(void);
 

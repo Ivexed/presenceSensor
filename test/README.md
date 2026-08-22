@@ -16,8 +16,9 @@ placa real y reporta PASS/FAIL por consola.
 
 Se cubre el comportamiento completo descripto en la especificación del proyecto:
 
-- Capa HAL: `hal_gpio` (entrada con interrupción / salida digital) y `hal_i2c`
-  (bus I2C hacia el sensor).
+- Capa HAL: `hal_gpio` (entrada con interrupción / salida digital), `hal_i2c`
+  (bus I2C hacia el sensor), `hal_gptimer` (marcas de tiempo en ms) y `hal_led`
+  (LED RGB direccionable, cubierto indirectamente a través de `board/led`).
 - Capa BSP (`board/`): driver del sensor `sths34pf80` y del LED indicador `led`.
 - Middleware: `occupancy_manager` (antirrebote lógico de presencia).
 - Aplicación (`main/main.c`): integración end-to-end (arranque, tarea del
@@ -126,8 +127,9 @@ en los archivos `casos_*.md`.
 | [test_runner/](test_runner/) | `drivers/hal_i2c`, `drivers/hal_gpio`, `board/sths34pf80`, `board/led` | Firmware automatizado: TC-HI2C-02, TC-HI2C-03, TC-HGPIO-04, TC-HGPIO-05, TC-HGPIO-06, TC-BSENS-01, TC-BSENS-02, TC-BLED-01, TC-BLED-02, TC-BLED-03, TC-BLED-04 |
 | [casos_hal_gpio.md](casos_hal_gpio.md) | `drivers/hal_gpio` | TC-HGPIO-01 a 07 |
 | [casos_hal_i2c.md](casos_hal_i2c.md) | `drivers/hal_i2c` | TC-HI2C-01 a 04 |
-| [casos_bsp_sensor.md](casos_bsp_sensor.md) | `board/sths34pf80` | TC-BSENS-01 a 06 |
-| [casos_bsp_led.md](casos_bsp_led.md) | `board/led` | TC-BLED-01 a 04 |
+| [casos_hal_gptimer.md](casos_hal_gptimer.md) | `drivers/hal_gptimer` | TC-HGPT-01 a 03 |
+| [casos_bsp_sensor.md](casos_bsp_sensor.md) | `board/sths34pf80` | TC-BSENS-01 a 07 |
+| [casos_bsp_led.md](casos_bsp_led.md) | `board/led` | TC-BLED-01 a 06 |
 | [casos_middleware_occupancy.md](casos_middleware_occupancy.md) | `middleware/occupancy_manager` | TC-MOCC-01 a 06 |
 | [casos_sistema.md](casos_sistema.md) | `main` (end-to-end) | TC-SYS-01 a 08 |
 
@@ -135,14 +137,15 @@ en los archivos `casos_*.md`.
 
 | Punto de la especificación (`../README.md`) | Casos de prueba |
 | :--- | :--- |
-| El LED se enciende mientras el área está ocupada y se apaga al confirmarse la desocupación | TC-SYS-02, TC-SYS-03, TC-BLED-02, TC-BLED-03 |
+| El LED se enciende (verde) mientras el área está vacante y pasa a amarillo/rojo al confirmarse la ocupación (antirrebote de `occupancy_manager`); el color amarillo/rojo distingue presencia vs. movimiento en tiempo real una vez ocupado | TC-SYS-02, TC-SYS-03, TC-BLED-02, TC-BLED-03, TC-BLED-05, TC-BLED-06 |
 | `app_main`: inicializa sensor, umbrales, gestor de ocupación, LED e interrupción sin errores | TC-SYS-01, TC-BSENS-01, TC-BSENS-02, TC-BLED-01 |
 | `sensor_task`: espera la INT o cae a polling | TC-SYS-06 |
-| `sths34pf80`: `Init/AttachInterrupt/SetThresholds/GetStatus/DataReady` | TC-BSENS-01 a 06 |
-| `led`: `Init/On/Off` | TC-BLED-01 a 04 |
-| `occupancy_manager`: antirrebote — confirma recién tras persistencia mínima, filtrando falsos disparos | TC-MOCC-01 a 06, TC-SYS-04, TC-SYS-05 |
+| `sths34pf80`: `Init/AttachInterrupt/SetThresholds/GetStatus/DataReady` (+ diagnóstico: `GetRawSignals`/`DebugReadEmbedded`) | TC-BSENS-01 a 07 |
+| `led`: `Init/On/Off/Presence/Motion` | TC-BLED-01 a 06 |
+| `occupancy_manager`: antirrebote — confirma recién tras persistencia mínima, filtrando falsos disparos; su resultado gobierna directamente la transición verde ↔ amarillo/rojo del LED | TC-MOCC-01 a 06, TC-SYS-04, TC-SYS-05 |
 | `hal_i2c`: abstrae el bus I2C | TC-HI2C-01 a 04 |
 | `hal_gpio`: entrada con interrupción (INT del sensor) y salida digital | TC-HGPIO-01 a 07 |
+| `hal_gptimer`: marcas de tiempo en milisegundos para el antirrebote y los retardos de inicialización | TC-HGPT-01 a 03 |
 | Comportamiento estable en uso prolongado / trazabilidad por logs | TC-SYS-07, TC-SYS-08 |
 
 ## Changelog
@@ -152,3 +155,4 @@ en los archivos `casos_*.md`.
 | 28/07/2026 | Creación del plan de pruebas |
 | 30/07/2026 | Se agrega `test_runner/`: firmware que automatiza los casos de `hal_i2c` y parte de `hal_gpio` verificables por software |
 | 20/08/2026 | `test_runner/` extiende la automatización a la capa BSP (`board/sths34pf80`, `board/led`): TC-BSENS-01, TC-BSENS-02, TC-BLED-01 a 04 |
+| 22/08/2026 | Se sincroniza el plan con el estado actual del firmware: se agregan `casos_hal_gptimer.md` y los casos TC-BLED-05/06 (`LedPresence`/`LedMotion`) y TC-BSENS-07 (diagnóstico `GetRawSignals`/`DebugReadEmbedded`); se corrige `sensor_task` (`main/main.c`) para que el LED vuelva a seguir el estado antirrebote de `occupancy_manager` (verde=vacante confirmado, amarillo/rojo=ocupado, distinguiendo movimiento en tiempo real) en vez del estado crudo del sensor sin filtrar, y se ajustan TC-SYS-01 a 05, TC-MOCC-01 a 06 y TC-BSENS-04 en consecuencia |
